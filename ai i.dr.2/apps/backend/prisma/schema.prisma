@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  USER
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String?
+  email        String         @unique
+  passwordHash String
+  role         Role           @default(USER)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  watchHistory WatchHistory[]
+  comments     Comment[]
+  notifications Notification[]
+  auditLogs    AuditLog[]
+}
+
+model Anime {
+  id         String    @id @default(uuid())
+  title      String
+  slug       String    @unique
+  synopsis   String
+  posterUrl  String
+  releaseYear Int
+  genres     Genre[]   @relation(fields: [], references: [])
+  seasons    Season[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Season {
+  id        String    @id @default(uuid())
+  anime     Anime     @relation(fields: [animeId], references: [id])
+  animeId   String
+  title     String
+  number    Int
+  episodes  Episode[]
+}
+
+model Episode {
+  id           String         @id @default(uuid())
+  season       Season         @relation(fields: [seasonId], references: [id])
+  seasonId     String
+  title        String
+  description  String
+  videoUrl     String
+  runtime      Int
+  episodeNumber Int
+  watchHistory WatchHistory[]
+  comments     Comment[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model Genre {
+  id    String  @id @default(uuid())
+  name  String  @unique
+  slug  String  @unique
+  anime Anime[]
+}
+
+model WatchHistory {
+  id         String   @id @default(uuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  episode    Episode  @relation(fields: [episodeId], references: [id])
+  episodeId  String
+  progress   Int      @default(0)
+  watchedAt  DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+  action    String
+  resource  String
+  ipAddress String
+  details   Json
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  title     String
+  message   String
+  seen      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  episode   Episode  @relation(fields: [episodeId], references: [id])
+  episodeId String
+  content   String
+  createdAt DateTime @default(now())
+}
